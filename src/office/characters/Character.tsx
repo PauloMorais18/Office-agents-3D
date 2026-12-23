@@ -678,10 +678,50 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
         </group>
       </group>
       <Confetti sim={sim} height={1.5 * baseScale} />
+      {agent.key === 'office-manager' && sim.phase === 'idle' && <ManagerTableLaptop />}
       {showLabels && <AgentLabel agent={agent} sim={sim} selected={selected} hovered={hovered} y={2.0 * baseScale + 0.04} />}
     </group>
   );
 });
+
+function ManagerTableLaptop() {
+  const code = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (!code.current) return;
+    const now = performance.now();
+    code.current.children.forEach((line, index) => {
+      line.position.x = -0.18 + ((index * 0.12 + now * 0.00008) % 0.42);
+    });
+  });
+  return (
+    <group position={[0, 0.7, 1.05]}>
+      <mesh position={[0, 0.03, 0]}>
+        <boxGeometry args={[0.62, 0.035, 0.42]} />
+        <meshStandardMaterial color="#a9b0ad" roughness={0.35} />
+      </mesh>
+      <group position={[0, 0.06, -0.07]}>
+        {[-0.16, -0.08, 0, 0.08, 0.16].map((x) => (
+          <mesh key={x} position={[x, 0.025, 0]}>
+            <boxGeometry args={[0.055, 0.012, 0.13]} />
+            <meshStandardMaterial color="#e8eee9" roughness={0.45} />
+          </mesh>
+        ))}
+      </group>
+      <mesh position={[0, 0.19, 0.13]} rotation={[0.3, 0, 0]}>
+        <boxGeometry args={[0.56, 0.3, 0.025]} />
+        <meshStandardMaterial color="#26302d" roughness={0.25} emissive="#31564e" emissiveIntensity={0.35} />
+      </mesh>
+      <group ref={code} position={[0, 0.23, 0.105]}>
+        {['#77dd77', '#6fc5ff', '#f3c969', '#ff8ab3', '#77dd77'].map((color, index) => (
+          <mesh key={index} position={[-0.18 + index * 0.1, 0, 0]}>
+            <boxGeometry args={[0.08 + (index % 2) * 0.035, 0.012, 0.012]} />
+            <meshBasicMaterial color={color} toneMapped={false} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
 
 function Hair({ look, mats, headY, capRot }: { look: Look; mats: CharMats; headY: number; capRot: [number, number, number] }) {
   const g = charGeo();

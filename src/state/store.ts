@@ -62,6 +62,7 @@ export interface CameraCommand {
 }
 
 export interface OfficeStore {
+  managerName: string | null;
   connection: ConnectionInfo;
   agents: Record<string, AgentSnapshot>;
   activity: ActivityEntry[];
@@ -89,10 +90,13 @@ export interface OfficeStore {
   camera: (type: CameraCommandType) => void;
   /** Frame an agent once with the camera (no follow). */
   focus: (key: string) => void;
+  setManagerName: (name: string) => void;
 }
 
 const MAX_ACTIVITY = 300;
 const SETTINGS_KEY = 'agent-office-3d:settings:v1';
+const MANAGER_KEY = 'agent-office-3d:manager:v1';
+const MANAGER_AGENT_KEY = 'office-manager';
 
 function detectLocale(): Locale {
   try {
@@ -133,6 +137,53 @@ function loadSettings(): Settings {
   }
 }
 
+function loadManagerName(): string | null {
+  try {
+    const value = localStorage.getItem(MANAGER_KEY)?.trim();
+    if (!value) return null;
+    // Migrate the original placeholder so the manager is clearly named Paulo by default.
+    return value.toLocaleLowerCase() === 'gerente' ? 'Paulo' : value.slice(0, 40);
+  } catch {
+    return null;
+  }
+}
+
+function managerAgent(name: string): AgentSnapshot {
+  const now = Date.now();
+  return {
+    key: MANAGER_AGENT_KEY,
+    provider: 'claude-code',
+    kind: 'main',
+    sessionId: MANAGER_AGENT_KEY,
+    shortId: 'manager',
+    name,
+    role: 'gerente',
+    color: '#F3C969',
+    deskIndex: -1,
+    state: 'working',
+    stateSince: now,
+    stateReason: 'manager.working',
+    currentTask: 'Gerenciando o escritório',
+    projectName: 'Agent Office',
+    projectPath: undefined,
+    createdAt: now,
+    lastEventAt: now,
+    toolCount: 0,
+    errorCount: 0,
+    recent: [],
+    simulated: false,
+  };
+}
+
+function managerAgents(agents: Record<string, AgentSnapshot>, name: string | null): Record<string, AgentSnapshot> {
+  const next = { ...agents };
+  if (name) next[MANAGER_AGENT_KEY] = managerAgent(name);
+  else delete next[MANAGER_AGENT_KEY];
+  return next;
+}
+
+const INITIAL_MANAGER_NAME = typeof window === 'undefined' ? null : loadManagerName();
+
 const QUALITIES: readonly Quality[] = ['low', 'medium', 'high'];
 const LOCALES: readonly Locale[] = ['en', 'pt-BR'];
 
@@ -162,8 +213,9 @@ function saveSettings(s: Settings): void {
 }
 
 export const useOfficeStore = create<OfficeStore>()((set, get) => ({
+  managerName: INITIAL_MANAGER_NAME,
   connection: { mode: 'demo', status: 'idle', attempts: 0, providers: [] },
-  agents: {},
+  agents: managerAgents({}, INITIAL_MANAGER_NAME),
   activity: [],
   selectedKey: null,
   followKey: null,
@@ -171,13 +223,24 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
   filters: { project: null, session: null },
   settings: typeof window === 'undefined' ? DEFAULT_SETTINGS : loadSettings(),
   cameraCommand: null,
+  setManagerName: (name) => {
+    const value = name.trim().slice(0, 40);
+    if (typeof window !== 'undefined') {
+      if (value) localStorage.setItem(MANAGER_KEY, value);
+      else localStorage.removeItem(MANAGER_KEY);
+    }
+    set({ managerName: value || null, agents: managerAgents(get().agents, value || null) });
+  },
 
   setConnection: (patch) => set((s) => ({ connection: { ...s.connection, ...patch } })),
 
   applySnapshot: (snapshot) =>
     set(() => {
       const agents: Record<string, AgentSnapshot> = {};
-      for (const a of snapshot.agents) agents[a.key] = a;
+      for (const a of snapshot.agents) {
+        if (a.state !== 'disconnected') agents[a.key] = a;
+      }
+      if (get().managerName) agents[MANAGER_AGENT_KEY] = managerAgent(get().managerName!);
       const { selectedKey, followKey } = get();
       return {
         agents,
@@ -187,7 +250,21 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
       };
     }),
 
-  upsertAgent: (agent) => set((s) => ({ agents: { ...s.agents, [agent.key]: agent } })),
+  upsertAgent: (agent) =>
+    set((s) => {
+      if (agent.state === 'disconnected') {
+        if (!s.agents[agent.key]) return {};
+        const agents = { ...s.agents };
+        delete agents[agent.key];
+        return {
+          agents,
+          selectedKey: s.selectedKey === agent.key ? null : s.selectedKey,
+          followKey: s.followKey === agent.key ? null : s.followKey,
+          hoveredKey: s.hoveredKey === agent.key ? null : s.hoveredKey,
+        };
+      }
+      return { agents: { ...s.agents, [agent.key]: agent, ...(s.managerName ? { [MANAGER_AGENT_KEY]: managerAgent(s.managerName) } : {}) } };
+    }),
 
   removeAgent: (key) =>
     set((s) => {
@@ -212,14 +289,14 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
 
   // Filters refer to projects/sessions of the previous source, so they are reset too.
   clearAll: () =>
-    set({
-      agents: {},
+    set((s) => ({
+      agents: managerAgents({}, s.managerName),
       activity: [],
       selectedKey: null,
       followKey: null,
       hoveredKey: null,
       filters: { project: null, session: null },
-    }),
+    })),
 
   select: (key) => set({ selectedKey: key }),
   follow: (key) => set({ followKey: key }),

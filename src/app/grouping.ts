@@ -22,6 +22,7 @@ const byCreated = (a: AgentSnapshot, b: AgentSnapshot) => a.createdAt - b.create
 export function groupAgents(agents: AgentSnapshot[], filters: Filters): ProjectGroup[] {
   const projects = new Map<string, Map<string, SessionGroup>>();
   for (const a of agents) {
+    if (a.state === 'disconnected') continue;
     if (!matchesFilters(a, filters)) continue;
     const pk = a.projectName ?? '';
     let sessions = projects.get(pk);

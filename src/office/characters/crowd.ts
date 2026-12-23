@@ -401,7 +401,7 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
       case 'error':
         return { ...h.seat, activity: 'slump' };
       case 'waiting':
-        return { ...h.side, activity: 'tap' };
+        return { ...this.meetingDecisionSpot(s), activity: 'tap' };
       case 'unknown':
         return { ...h.side, activity: 'puzzled' };
       case 'done':
@@ -424,6 +424,15 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
     const ang = s.rng() * Math.PI * 2;
     const p = this.grid.nearestFree(-10.5 + Math.cos(ang) * 1.2, -1.6 + Math.sin(ang) * 1.6) ?? DOOR.spawn;
     return { id: `exit:extra:${s.key}`, x: p.x, z: p.z, yaw, seat: null, activity: 'idle', res: null };
+  }
+
+  /** Agents waiting for a permission or decision walk to the meeting room. */
+  private meetingDecisionSpot(s: AgentSim<T>): Spot {
+    const poi = POIS.find((p) => p.id.startsWith('meeting-') && !this.isReserved(`poi:${p.id}`)) ?? POIS.find((p) => p.id.startsWith('meeting-'));
+    if (!poi) return this.home(s).side;
+    s.homeRes = `poi:${poi.id}`;
+    this.reservations.set(s.homeRes, s.key);
+    return this.poiSpot(poi, 'tap');
   }
 
   private wanderSpot(s: AgentSim<T>): Spot {

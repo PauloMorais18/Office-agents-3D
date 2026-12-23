@@ -29,6 +29,8 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
   const hasSelection = useOfficeStore((s) => (s.selectedKey ? !!s.agents[s.selectedKey] : false));
   const status = useOfficeStore((s) => s.connection.status);
   const agentCount = useOfficeStore((s) => Object.keys(s.agents).length);
+  const managerName = useOfficeStore((s) => s.managerName);
+  const setManagerName = useOfficeStore((s) => s.setManagerName);
   const stale = useStaleLive();
 
   const isDesktop = useMediaQuery('(min-width: 1024px)');
@@ -88,6 +90,8 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
         fullscreen={fullscreen}
       />
 
+      {!managerName && <ManagerSetup onSave={setManagerName} />}
+
       <div className="relative flex min-h-0 flex-1">
         <Sidebar mode={mode} open={sidebarOpen} docked={isDesktop} onClose={() => setDrawerOpen(false)} />
 
@@ -128,6 +132,35 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
 
         {selectedKey && <DetailPanel onClose={closeDetail} />}
       </div>
+    </div>
+  );
+}
+
+function ManagerSetup({ onSave }: { onSave: (name: string) => void }) {
+  const [value, setValue] = useState('Paulo');
+  return (
+    <div className="absolute inset-0 z-30 grid place-items-center bg-ink-950/80 p-4 backdrop-blur-sm">
+      <form
+        className="w-full max-w-md rounded-2xl border border-brand/30 bg-ink-900 p-6 shadow-2xl"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (value.trim()) onSave(value);
+        }}
+      >
+        <p className="font-mono text-xs uppercase tracking-widest text-brand">Agent Office 3D</p>
+        <h1 className="mt-2 text-xl font-semibold text-ink-100">Quem é o gerente?</h1>
+        <p className="mt-2 text-sm leading-relaxed text-ink-300">O gerente ficará na sala de reunião e será consultado quando um agente precisar tomar uma decisão.</p>
+        <label className="mt-5 block text-xs font-medium text-ink-300" htmlFor="manager-name">Nome do gerente</label>
+        <input
+          id="manager-name"
+          autoFocus
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          className="mt-2 w-full rounded-lg border border-ink-700 bg-ink-950 px-3 py-2 text-ink-100 outline-none focus:border-brand"
+          maxLength={40}
+        />
+        <button type="submit" className="mt-4 rounded-lg bg-brand px-4 py-2 font-semibold text-ink-950 hover:bg-brand/80">Entrar no escritório</button>
+      </form>
     </div>
   );
 }

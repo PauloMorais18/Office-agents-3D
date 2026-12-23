@@ -62,12 +62,14 @@ export function AgentLabel({ agent, sim, selected, hovered, y }: Props) {
   const showState = expanded || LOUD_STATES.has(agent.state);
   const showTool = expanded && agent.state === 'working' && !!agent.currentTool;
   const name = agent.name.length > 22 ? `${agent.name.slice(0, 21)}…` : agent.name;
+  const role = agent.role ?? (agent.kind === 'subagent' ? t('app.detail.subagent') : t('app.detail.mainAgent'));
+  const showRole = role.trim().toLocaleLowerCase() !== agent.name.trim().toLocaleLowerCase();
   const stateText = t(`state.${agent.state}`);
 
   // Content changed → re-measure on the next frame.
   useEffect(() => {
     dirty.current = true;
-  }, [name, stateText, showState, showTool, agent.currentTool, selected]);
+  }, [name, role, showRole, stateText, showState, showTool, agent.currentTool, selected]);
 
   useEffect(
     () => () => {
@@ -123,6 +125,7 @@ export function AgentLabel({ agent, sim, selected, hovered, y }: Props) {
             >
               <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: agent.color, boxShadow: `0 0 6px ${agent.color}` }} />
               <span className="font-medium">{name}</span>
+              {showRole && <span className="max-w-28 truncate font-mono text-[10px] text-ink-300" title={role}>· {role}</span>}
               {showState ? (
                 <span className={`font-medium ${STATE_TEXT[agent.state]}`}>· {stateText}</span>
               ) : (

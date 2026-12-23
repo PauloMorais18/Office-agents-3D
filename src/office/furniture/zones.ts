@@ -98,7 +98,6 @@ function buildMeeting(kit: Kit): void {
   kit.box('matte', PALETTE.mustard, 0.18, 0.012, 0.25, t.x + 0.4, t.h + 0.006, t.z - 0.3, { ry: -0.3, detail: true });
   kit.cyl('gloss', PALETTE.water, 0.03, 0.03, 0.2, t.x + 1.0, t.h + 0.1, t.z + 0.1, { seg: 10, detail: true });
   kit.cyl('ceramic', PALETTE.cream, 0.08, 0.06, 0.12, t.x, t.h + 0.06, t.z, { seg: 12 });
-  kit.ico('foliage', PALETTE.foliage[2], 0.1, t.x, t.h + 0.18, t.z, { detail1: true });
   for (const c of MEETING_CHAIRS) {
     kit.push(c.x, 0, c.z, c.yaw);
     officeChair(kit, PALETTE.graphiteSoft);

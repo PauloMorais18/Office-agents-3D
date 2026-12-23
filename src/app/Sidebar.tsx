@@ -249,6 +249,8 @@ function AgentRow({ agent, now, nested = false, onPicked }: { agent: AgentSnapsh
   const hover = useOfficeStore((s) => s.hover);
   const gone = agent.state === 'disconnected';
   const activityLine = agent.currentTool ?? agent.currentTask;
+  const role = agent.role ?? (agent.kind === 'subagent' ? t('app.detail.subagent') : t('app.detail.mainAgent'));
+  const showRole = role.trim().toLocaleLowerCase() !== agent.name.trim().toLocaleLowerCase();
   const pickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -300,13 +302,14 @@ function AgentRow({ agent, now, nested = false, onPicked }: { agent: AgentSnapsh
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span className={cx('truncate text-sm font-medium', gone ? 'text-ink-400' : 'text-ink-100')}>{agent.name}</span>
+          {showRole && <span className="max-w-[9rem] truncate rounded border border-ink-700 px-1.5 py-0.5 font-mono text-[10px] text-ink-300" title="Função do agente">{role}</span>}
           {following && <Tag tone="brand">{t('app.agents.following')}</Tag>}
           <span className="ml-auto shrink-0">
             <StateBadge state={agent.state} />
           </span>
         </span>
         <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-400">
-          <span className="truncate">{agent.role ?? (agent.kind === 'subagent' ? t('app.detail.subagent') : t('app.detail.mainAgent'))}</span>
+          <span className="truncate">{agent.currentTask ?? t('app.agents.noTask')}</span>
           <span aria-hidden="true">·</span>
           <span className="shrink-0 font-mono">{agent.shortId}</span>
         </span>
